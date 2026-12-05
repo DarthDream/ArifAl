@@ -1,22 +1,34 @@
-
-import gradio as gr
+import gradio
 from services.geminiService import GeminiService
 
 
 class GradioApp:
+
     def __init__(self):
         self.ai = GeminiService()
 
     def chat(self, message, history):
+
         if not message.strip():
             return history or [], ""
 
         history = history or []
 
-        response = self.ai.askAI(message)
+        try:
+            response = self.ai.askAI(message)
 
-        history.append({"role": "user", "content": message})
-        history.append({"role": "assistant", "content": response})
+        except Exception as e:
+            response = f"Error: {e}"
+
+        history.append({
+            "role": "user",
+            "content": message
+        })
+
+        history.append({
+            "role": "assistant",
+            "content": response
+        })
 
         return history, ""
 
@@ -119,12 +131,11 @@ class GradioApp:
             font-size: 12px;
             padding-top: 15px;
         }
-
         """
 
-        with gr.Blocks(
+        with gradio.Blocks(
             title="Darth Dream AI",
-            theme=gr.themes.Base(
+            theme=gradio.themes.Base(
                 primary_hue="violet",
                 secondary_hue="indigo",
                 neutral_hue="slate"
@@ -132,16 +143,18 @@ class GradioApp:
             css=css
         ) as demo:
 
-            with gr.Column(elem_classes="main-card"):
+            with gradio.Column(elem_classes="main-card"):
 
-                with gr.Column(elem_classes="header"):
-                    gr.Markdown("# ✦ Darth Dream AI")
-                    gr.Markdown(
+                with gradio.Column(elem_classes="header"):
+
+                    gradio.Markdown("# ✦ Darth Dream AI")
+
+                    gradio.Markdown(
                         "Your intelligent AI assistant. Ask anything, explore everything.",
                         elem_classes="subtitle"
                     )
 
-                chatbot = gr.Chatbot(
+                chatbot = gradio.Chatbot(
                     label="AI CONVERSATION",
                     height=480,
                     show_label=True,
@@ -149,27 +162,35 @@ class GradioApp:
                     elem_classes="chatbot"
                 )
 
-                with gr.Row():
-                    message = gr.Textbox(
-                        placeholder="✦  Type your message here...",
+                with gradio.Row():
+
+                    message = gradio.Textbox(
+                        placeholder="✦ Type your message here...",
                         lines=2,
                         show_label=False,
                         scale=8,
                         elem_classes="textbox"
                     )
 
-                    sendButton = gr.Button(
+                    sendButton = gradio.Button(
                         "➤ Send",
                         variant="primary",
                         scale=1
                     )
 
-                clearButton = gr.Button(
-                    "✕  Clear Conversation",
-                    variant="secondary"
-                )
+                with gradio.Row():
 
-                gr.Markdown(
+                    clearButton = gradio.Button(
+                        "✕ Clear Conversation",
+                        variant="secondary"
+                    )
+
+                    exitButton = gradio.Button(
+                        "⏻ Exit",
+                        variant="stop"
+                    )
+
+                gradio.Markdown(
                     "POWERED BY GEMINI AI  •  DARTH DREAM",
                     elem_classes="footer"
                 )
@@ -190,6 +211,15 @@ class GradioApp:
                     fn=self.clearChat,
                     inputs=[],
                     outputs=[chatbot, message]
+                )
+
+                def exitApp():
+                    demo.close()
+
+                exitButton.click(
+                    fn=exitApp,
+                    inputs=[],
+                    outputs=[]
                 )
 
         demo.launch()
